@@ -1,7 +1,6 @@
 package me.medicationdispenser.api.controllers;
 
 import java.util.List;
-import java.util.Optional;
 import me.medicationdispenser.api.models.Medicine;
 import me.medicationdispenser.api.repositories.MedicineRepository;
 import org.springframework.http.HttpStatus;
@@ -31,55 +30,47 @@ public class MedicineController {
         return medicineRepository.findAll();
     }
 
-    @GetMapping("/medicine/{id}")
+    @GetMapping("/medicines/{id}")
     public Medicine getMedicine(@PathVariable Long id) {
 
         return medicineRepository.findById(id)
                                  .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                                                                 "no medicine found with id " + id));
+
     }
 
-    @PostMapping("/medicine")
+    @PostMapping("/medicines")
     public Medicine postMedicine(@RequestBody Medicine medicine) {
 
         return medicineRepository.save(medicine);
 
     }
 
-    @PutMapping("/medicine")
-    public Medicine putMedicine(@RequestBody Medicine medicine) {
+    @PutMapping("/medicines/{id}")
+    public Medicine putMedicine(@PathVariable Long id, @RequestBody Medicine medicine) {
 
-        if (medicineRepository.findById(medicine.getId())
-                              .isPresent()) {
+        medicineRepository.findById(id)
+                          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                         "no medicine found with id " + id));
 
-            medicineRepository.save(medicine);
-            return medicine;
+        medicine.setId(id);
+        medicineRepository.save(medicine);
 
-        } else {
-
-            //No medicine found to update.
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no medicine found with id " + medicine.getId());
-
-        }
+        return medicine;
 
     }
 
-    @DeleteMapping("/medicine")
-    public Optional<Medicine> deleteMedicine(@RequestBody Long medicineId) {
+    @DeleteMapping("/medicines/{id}")
+    public Medicine deleteMedicine(@PathVariable Long id) {
 
-        if (medicineRepository.findById(medicineId)
-                              .isPresent()) {
+        Medicine medicine = medicineRepository.findById(id)
+                                              .orElseThrow(() -> new ResponseStatusException(
+                                                  HttpStatus.NOT_FOUND,
+                                                  "no medicine found with id " + id));
 
-            Optional<Medicine> toRemove = medicineRepository.findById(medicineId);
-            medicineRepository.deleteById(medicineId);
+        medicineRepository.delete(medicine);
 
-            return toRemove;
+        return medicine;
 
-        } else {
-
-            //No medicine found to delete.
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No medicine found with id " + medicineId);
-
-        }
     }
 }

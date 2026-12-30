@@ -10,3 +10,15 @@ A simple way to track your medication using a REST API and an Arduino. :robot: :
 - [ ] Fronted that fetches data from the backend. :x:
 
 ![System Architecture](medication_dispenser.png)
+
+## Running the API
+
+```sh
+cd api
+cp .env.example .env
+docker compose up --build
+```
+
+The API listens on `http://localhost:8080/api`. Create a user, a medicine and a prescription, then set the prescription
+id in `arduino_system/identifications.yaml`. If the API runs on another machine, change the `api` address in
+`arduino_system/cfg/configs.yaml`.

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 public interface MedicineRepository extends JpaRepository<Medicine, Long> {
 
     @Override
-    Optional<Medicine> findById(Long aLong);
+    Optional<Medicine> findById(Long id);
 
     Optional<Medicine> findAllByName(String name);
 

@@ -1,7 +1,6 @@
 package me.medicationdispenser.api.controllers;
 
 import java.util.List;
-import java.util.Optional;
 import me.medicationdispenser.api.models.User;
 import me.medicationdispenser.api.repositories.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -12,7 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -33,7 +31,7 @@ public class UserController {
 
     }
 
-    @GetMapping("/user/{id}")
+    @GetMapping("/users/{id}")
     public User getUser(@PathVariable Long id) {
 
         return userRepository.findById(id)
@@ -42,46 +40,37 @@ public class UserController {
 
     }
 
-    @PostMapping("/user")
+    @PostMapping("/users")
     public User postUser(@RequestBody User user) {
 
         return userRepository.save(user);
 
     }
 
-    @PutMapping("/user")
-    public User putUser(@RequestBody User user) {
+    @PutMapping("/users/{id}")
+    public User putUser(@PathVariable Long id, @RequestBody User user) {
 
-        if (userRepository.findById(user.getId())
-                          .isPresent()) {
+        userRepository.findById(id)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + id));
 
-            userRepository.save(user);
-            return user;
+        user.setId(id);
+        userRepository.save(user);
 
-        } else {
+        return user;
 
-            //No user found to update.
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no user found with id " + user.getId());
-
-        }
     }
 
-    @DeleteMapping("/user")
-    public Optional<User> deleteUser(@RequestBody Long userId) {
+    @DeleteMapping("/users/{id}")
+    public User deleteUser(@PathVariable Long id) {
 
-        if (userRepository.findById(userId)
-                          .isPresent()) {
+        User user = userRepository.findById(id)
+                                  .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                                 "no user found with id " + id));
 
-            Optional<User> toRemove = userRepository.findById(userId);
-            userRepository.deleteById(userId);
+        userRepository.delete(user);
 
-            return toRemove;
+        return user;
 
-        } else {
-
-            //No user found to delete.
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no user found with id " + userId);
-
-        }
     }
 }

@@ -34,66 +34,71 @@ public class PrescriptionController {
         this.medicineRepository = medicineRepository;
     }
 
-    @GetMapping("/prescriptions/ByUserId/{id}")
-    public List<Prescription> getPrescriptionsByUserId(@PathVariable Long id) {
+    @GetMapping(path = "/prescriptions", params = "userId")
+    public List<Prescription> getPrescriptionsByUserId(@RequestParam Long userId) {
 
-        return prescriptionRepository.findAllByUserId(id)
-                                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                    "no prescriptions found for id " +
-                                                                                        id));
+        userRepository.findById(userId)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + userId));
 
-    }
-
-    @GetMapping("/prescriptions/ByMedicineId/{id}")
-    public List<Prescription> getPrescriptionsByMedicineId(@PathVariable Long id) {
-
-        return prescriptionRepository.findAllByMedicineId(id)
-                                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                    "no prescriptions found for userId " +
-                                                                                        id));
+        return prescriptionRepository.findAllByUserId(userId);
 
     }
 
-    @GetMapping("/prescription/ByUserId/{userId}/ByMedicineId/{medicineId}")
-    public Long getPrescription(@RequestParam Long userId, @RequestParam Long medicineId) {
+    @GetMapping(path = "/prescriptions", params = "medicineId")
+    public List<Prescription> getPrescriptionsByMedicineId(@RequestParam Long medicineId) {
 
-        return prescriptionRepository.findByUserIdAndMedicineId(userId, medicineId)
-                                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                    "no prescriptions found for userId " +
-                                                                                        userId + " and medicineId " +
-                                                                                        medicineId));
+        medicineRepository.findById(medicineId)
+                          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                         "no medicine found with id " + medicineId));
+
+        return prescriptionRepository.findAllByMedicineId(medicineId);
 
     }
 
-    @GetMapping("/prescription/{id}")
+    @GetMapping(path = "/prescriptions", params = {"userId", "medicineId"})
+    public List<Prescription> getPrescriptionsByUserIdAndMedicineId(@RequestParam Long userId,
+                                                                 @RequestParam Long medicineId) {
+
+        userRepository.findById(userId)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + userId));
+
+        medicineRepository.findById(medicineId)
+                          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                         "no medicine found with id " + medicineId));
+
+        return prescriptionRepository.findAllByUserIdAndMedicineId(userId, medicineId);
+
+    }
+
+    @GetMapping("/prescriptions/{id}")
     public Prescription getPrescription(@PathVariable Long id) {
 
         return prescriptionRepository.findById(id)
-                                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                    "no prescription found with id " +
-                                                                                        id));
+                                     .orElseThrow(() -> new ResponseStatusException(
+                                         HttpStatus.NOT_FOUND,
+                                         "no prescription found with id " + id));
 
     }
 
-    @PostMapping("/prescription")
+    @PostMapping("/prescriptions")
     public Prescription postPrescription(@RequestBody Prescription prescription) {
 
         Long userId = prescription.getUser()
                                   .getId();
-        User prescriptionUser = userRepository.findById(userId)
-                                              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                             "no user found with id " +
-                                                                                                 userId));
-        prescription.setUser(prescriptionUser);
+        User user = userRepository.findById(userId)
+                                  .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                                 "no user found with id " + userId));
+        prescription.setUser(user);
 
         Long medicineId = prescription.getMedicine()
                                       .getId();
-        Medicine prescriptionMedicine = medicineRepository.findById(medicineId)
-                                                          .orElseThrow(
-                                                              () -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                                "no medicine found with id " +
-                                                                                                    medicineId));
-        prescription.setMedicine(prescriptionMedicine);
+        Medicine medicine = medicineRepository.findById(medicineId)
+                                              .orElseThrow(() -> new ResponseStatusException(
+                                                  HttpStatus.NOT_FOUND,
+                                                  "no medicine found with id " + medicineId));
+        prescription.setMedicine(medicine);
 
         prescriptionRepository.save(prescription);
 
@@ -101,40 +106,46 @@ public class PrescriptionController {
 
     }
 
-    @PutMapping("/prescription")
-    public Prescription putAdministration(@RequestBody Prescription prescription) {
+    @PutMapping("/prescriptions/{id}")
+    public Prescription putPrescription(@PathVariable Long id, @RequestBody Prescription prescription) {
 
-        prescriptionRepository.findById(prescription.getId())
-                              .ifPresent(x -> prescriptionRepository.save(prescription));
+        prescriptionRepository.findById(id)
+                              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                             "no prescription found with id " + id));
+
+        prescription.setId(id);
+        prescriptionRepository.save(prescription);
 
         return prescription;
 
     }
 
-    @DeleteMapping("/prescription")
-    public Prescription deleteAdministration(@RequestBody Long id) {
+    @DeleteMapping("/prescriptions/{id}")
+    public Prescription deletePrescription(@PathVariable Long id) {
 
         Prescription prescription = prescriptionRepository.findById(id)
-                                                          .orElseThrow(
-                                                              () -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                                                                                "no prescription found with id " +
-                                                                                                    id));
+                                                          .orElseThrow(() -> new ResponseStatusException(
+                                                              HttpStatus.NOT_FOUND,
+                                                              "no prescription found with id " + id));
 
         prescriptionRepository.delete(prescription);
 
         return prescription;
+
     }
 
-    @DeleteMapping("/prescription/ByUserId/{id}")
-    public List<Prescription> deleteAdministrations(@RequestBody Long userId) {
+    @DeleteMapping(path = "/prescriptions", params = "userId")
+    public List<Prescription> deletePrescriptionsByUserId(@RequestParam Long userId) {
 
-        List<Prescription> prescriptions = prescriptionRepository.findAllByUserId(userId)
-                                                                 .orElseThrow(() -> new ResponseStatusException(
-                                                                     HttpStatus.NOT_FOUND,
-                                                                     "no prescriptions found with userId " + userId));
+        userRepository.findById(userId)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + userId));
+
+        List<Prescription> prescriptions = prescriptionRepository.findAllByUserId(userId);
 
         prescriptionRepository.deleteAll(prescriptions);
 
         return prescriptions;
+
     }
 }
