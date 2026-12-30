@@ -1,93 +1,135 @@
 package me.medicationdispenser.api.controllers;
 
-import me.medicationdispenser.api.models.Administration;
-import me.medicationdispenser.api.models.AdministrationIdentification;
-import me.medicationdispenser.api.repositories.AdministrationRepository;
-import me.medicationdispenser.api.repositories.DrugRepository;
-import me.medicationdispenser.api.repositories.UserRepository;
-import org.springframework.web.bind.annotation.*;
-
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import me.medicationdispenser.api.models.Administration;
+import me.medicationdispenser.api.models.Prescription;
+import me.medicationdispenser.api.repositories.AdministrationRepository;
+import me.medicationdispenser.api.repositories.PrescriptionRepository;
+import me.medicationdispenser.api.repositories.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
 public class AdministrationController {
 
     private final AdministrationRepository administrationRepository;
-    private final DrugRepository drugRepository;
     private final UserRepository userRepository;
+    private final PrescriptionRepository prescriptionRepository;
 
-    public AdministrationController(AdministrationRepository administrationRepository, DrugRepository drugRepository, UserRepository userRepository) {
+    public AdministrationController(AdministrationRepository administrationRepository,
+                                    UserRepository userRepository,
+                                    PrescriptionRepository prescriptionRepository) {
         this.administrationRepository = administrationRepository;
-        this.drugRepository = drugRepository;
         this.userRepository = userRepository;
+        this.prescriptionRepository = prescriptionRepository;
     }
 
-    @GetMapping("/administrations")
-    public List<Administration> getAdministrations(@RequestBody AdministrationIdentification administrationIdentification) {
+    @GetMapping(path = "/administrations", params = {"prescriptionId", "!userId"})
+    public List<Administration> getAdministrationsByPrescriptionId(@RequestParam Long prescriptionId) {
 
-        return administrationRepository.findAllByAdministrationIdentification_DrugIdAndAdministrationIdentification_UserId(administrationIdentification.getDrugId(), administrationIdentification.getUserId());
+        prescriptionRepository.findById(prescriptionId)
+                              .orElseThrow(() -> new ResponseStatusException(
+                                  HttpStatus.NOT_FOUND,
+                                  "no prescription found with id " + prescriptionId));
+
+        return administrationRepository.findAllByPrescriptionId(prescriptionId);
+
     }
 
-    @GetMapping("/administration")
-    public List<Administration> getAdministration(@RequestBody AdministrationIdentification administrationIdentification) {
+    @GetMapping(path = "/administrations", params = {"userId", "!prescriptionId"})
+    public List<Administration> getAdministrationsByUserId(@RequestParam Long userId) {
 
-        if(userRepository.findById(administrationIdentification.getUserId()).isPresent()) {
+        userRepository.findById(userId)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + userId));
 
-            return administrationRepository.findAllByAdministrationIdentification_UserId(administrationIdentification.getUserId());
+        return administrationRepository.findAllByPrescriptionUserId(userId);
 
-        } else {
+    }
 
-            //User doesn't exist.
-            return null;
+    @GetMapping("/administrations/{id}")
+    public Administration getAdministration(@PathVariable Long id) {
 
+        return administrationRepository.findById(id)
+                                       .orElseThrow(() -> new ResponseStatusException(
+                                           HttpStatus.NOT_FOUND,
+                                           "no administration found with id " + id));
+
+    }
+
+    @PostMapping("/administrations")
+    public Administration postAdministration(@RequestBody Administration administration) {
+
+        Long prescriptionId = administration.getPrescription()
+                                            .getId();
+        Prescription prescription = prescriptionRepository.findById(prescriptionId)
+                                                          .orElseThrow(() -> new ResponseStatusException(
+                                                              HttpStatus.NOT_FOUND,
+                                                              "no prescription found with id " + prescriptionId));
+        administration.setPrescription(prescription);
+
+        if (administration.getAdministerDate() == null) {
+            administration.setAdministerDate(LocalDateTime.now());
         }
+
+        administrationRepository.save(administration);
+
+        return administration;
+
     }
 
-    @PostMapping("/administration")
-    public Administration postAdministration(@RequestBody AdministrationIdentification administrationIdentification) {
+    @PutMapping("/administrations/{id}")
+    public Administration putAdministration(@PathVariable Long id, @RequestBody Administration administration) {
 
-        if(administrationRepository.findById(administrationIdentification).isEmpty()) {
+        administrationRepository.findById(id)
+                                .orElseThrow(() -> new ResponseStatusException(
+                                    HttpStatus.NOT_FOUND,
+                                    "no administration found with id " + id));
 
-            if (drugRepository.findById(administrationIdentification.getDrugId()).isPresent() &&
-                userRepository.findById(administrationIdentification.getUserId()).isPresent()) {
+        administration.setId(id);
+        administrationRepository.save(administration);
 
-                Administration toPost = new Administration(administrationIdentification);
+        return administration;
 
-                administrationRepository.save(toPost);
-
-                return toPost;
-
-            } else {
-
-                //Either the user or the drug doesn't exist.
-                return null;
-
-            }
-
-        } else {
-
-            //The administration tuple already exists.
-            return null;
-
-        }
     }
 
-    @PutMapping("/administration")
-    public AdministrationIdentification putAdministration(@RequestBody AdministrationIdentification administrationIdentification) {
+    @DeleteMapping("/administrations/{id}")
+    public Administration deleteAdministration(@PathVariable Long id) {
 
-        //Does nothing so far.
-        return null;
+        Administration administration = administrationRepository.findById(id)
+                                                                .orElseThrow(() -> new ResponseStatusException(
+                                                                    HttpStatus.NOT_FOUND,
+                                                                    "no administration found with id " + id));
+
+        administrationRepository.delete(administration);
+
+        return administration;
+
     }
 
-    @DeleteMapping("/administration")
-    public List<Administration> deleteAdministrations(@RequestBody AdministrationIdentification administrationIdentification) {
+    @DeleteMapping(path = "/administrations", params = "userId")
+    public List<Administration> deleteAdministrationsByUserId(@RequestParam Long userId) {
 
-        List userAdministrations = administrationRepository.findAllByAdministrationIdentification_UserId(administrationIdentification.getUserId());
+        userRepository.findById(userId)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                                                     "no user found with id " + userId));
 
-        administrationRepository.deleteAll(userAdministrations);
+        List<Administration> administrations = administrationRepository.findAllByPrescriptionUserId(userId);
 
-        return userAdministrations;
+        administrationRepository.deleteAll(administrations);
+
+        return administrations;
+
     }
 }

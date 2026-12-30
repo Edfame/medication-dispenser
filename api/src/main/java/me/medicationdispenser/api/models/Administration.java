@@ -1,25 +1,33 @@
 package me.medicationdispenser.api.models;
 
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
+import javax.persistence.Table;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import javax.persistence.*;
-import java.io.Serializable;
-import java.util.Calendar;
 
 @Entity
 @Data
 @NoArgsConstructor
+@Table(name = "administrations")
 public class Administration implements Serializable {
 
-    @EmbeddedId
-    private AdministrationIdentification administrationIdentification;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(nullable = false, updatable = false)
+    private Long id;
 
-    public Administration(long drugId, long userId, Calendar administrationTimestamp) {
-        this.administrationIdentification = new AdministrationIdentification(drugId, userId, administrationTimestamp);
-    }
+    @ManyToOne
+    @JoinColumn(name = "prescription_id", referencedColumnName = "id")
+    private Prescription prescription;
 
-    public Administration(AdministrationIdentification administrationIdentification) {
-        this.administrationIdentification = administrationIdentification;
-    }
+    private LocalDateTime administerDate;
+
 }

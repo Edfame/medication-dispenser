@@ -13,8 +13,7 @@ class Controller:
         self.cereal = cereal
         self.cfgs = configs
         self.api = configs.get("api")
-        self.user = identifications.get("user")
-        self.drugs = identifications.get("drugs")
+        self.prescription = identifications.get("prescription")
 
 
 # Load the configs from the file provided.
@@ -25,7 +24,7 @@ def load_configs():
     return configs
 
 
-# Load user and drugs.
+# Load the prescription.
 def load_identifications():
     with open(r'identifications.yaml') as yaml_file:
         identifications = yaml.load(yaml_file, Loader=yaml.FullLoader)
@@ -44,9 +43,8 @@ def connect_to_serial(cfgs):
 # Posts the new administration data to the API.
 def write_new_data(timestamp, controller):
     obj = {
-        "drugId": controller.drugs[0],
-        "userId": controller.user.get("id"),
-        "administrationTimestamp": timestamp
+        "prescription": {"id": controller.prescription.get("id")},
+        "administerDate": timestamp
     }
 
     request = requests.post(controller.api, json=obj)
